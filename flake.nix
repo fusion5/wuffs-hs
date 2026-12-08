@@ -2,7 +2,7 @@
   description = "Haskell bindings for wuffs.";
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
     flake-parts.url = "github:hercules-ci/flake-parts";
     flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
 
@@ -10,7 +10,6 @@
     nix-wasm.inputs.nixpkgs.follows = "nixpkgs";
 
     hs-bindgen.url = "github:well-typed/hs-bindgen";
-    hs-bindgen.inputs.nixpkgs.follows = "nixpkgs";
     hs-bindgen.inputs.flake-parts.follows = "flake-parts";
   };
 
@@ -70,7 +69,11 @@
             # Fetch hs-bindgen-runtime directly from Hackage
             hs-bindgen-runtime =
               hfinal.callCabal2nix
-              "hs-bindgen-runtime" "${inputs.hs-bindgen}/hs-bindgen-runtime" {};
+              "hs-bindgen-runtime" "${hs-bindgen}/hs-bindgen-runtime" {};
+            fin =
+              pkgs.haskell.lib.compose.dontCheck (pkgs.haskell.lib.compose.doJailbreak hprev.fin);
+            vec =
+              pkgs.haskell.lib.compose.dontCheck (pkgs.haskell.lib.compose.doJailbreak hprev.vec);
           }
         );
         wasmWuffsHS = wasmGHC.callCabal2nix "wuffs-hs" (pkgs.lib.cleanSource ./.) {
@@ -124,8 +127,13 @@
             # Fetch hs-bindgen-runtime from another repo as it's not on hackage yet
             hs-bindgen-runtime =
               hfinal.callCabal2nix
-              "hs-bindgen-runtime" "${inputs.hs-bindgen}/hs-bindgen-runtime" {
-              };
+              "hs-bindgen-runtime" "${hs-bindgen}/hs-bindgen-runtime" {};
+            fin =
+              pkgs.haskell.lib.compose.dontCheck (pkgs.haskell.lib.compose.doJailbreak hprev.fin);
+            vec =
+              pkgs.haskell.lib.compose.dontCheck (pkgs.haskell.lib.compose.doJailbreak hprev.vec);
+            skew-list =
+              pkgs.haskell.lib.compose.dontCheck (pkgs.haskell.lib.compose.doJailbreak hprev.skew-list);
           }
         );
       in {
@@ -148,8 +156,8 @@
           packages = ps: [wasmWuffsHS];
           nativeBuildInputs = [
             pkgs.cabal-install
-            pkgs.hs-bindgen-cli
-            pkgs.hsBindgenHook
+            hs-bindgen.packages.${system}.hs-bindgen-cli
+            hs-bindgen.packages.${system}.hsBindgenHook
             pkgs.wasmtime
             wasmPkgs.cabal-install
             wasmTest
@@ -168,10 +176,10 @@
             implicit-hie
             cabal-install
             cabal-fmt
-            pkgs.hs-bindgen-cli
+            hs-bindgen.packages.${system}.hs-bindgen-cli
             # Connect `hs-bindgen` to the Clang toolchain and `wuffs`.
             # Fixes [Error] [Libclang] [clang] unable to resolve #include <....h>:
-            pkgs.hsBindgenHook
+            hs-bindgen.packages.${system}.hsBindgenHook
             pkgs.pkg-config # IMPORTANT: must be only in the native shell
             # pkgs.wuffs
             pkgs.exiftool
