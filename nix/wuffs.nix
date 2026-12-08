@@ -29,7 +29,7 @@ in
     meta = {
       platforms =
         if isWASM
-        then ["wasm32-unknown-wasi" "wasm32-wasi"]
+        then ["wasm32-unknown-wasi" "wasm32-wasip1"]
         else pkgs.lib.platforms.all;
     };
     version = wuffsVersion;
